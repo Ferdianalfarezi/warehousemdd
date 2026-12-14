@@ -134,7 +134,8 @@ class SchedulePreventiveParser
             } else {
                 $gaps = [];
                 for ($i = 1; $i < $uniqueDates->count(); $i++) {
-                    $gaps[] = $uniqueDates[$i]->diffInDays($uniqueDates[$i - 1]);
+                    // abs(): di Carbon 3 diffInDays() bisa negatif (dulu bikin semua jadi "1 hari")
+                    $gaps[] = (int) abs($uniqueDates[$i]->diffInDays($uniqueDates[$i - 1]));
                 }
                 sort($gaps);
                 $mid = intdiv(count($gaps), 2);
