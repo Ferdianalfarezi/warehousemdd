@@ -75,13 +75,26 @@ class ImportPreventiveSchedule extends Command
             }
         }
 
+        $others = $existing->reject(fn ($s) => isset($plans[$s->barang_id]));
+
+        // Schedule lain yang periodenya 1 hari (sisa bug import lama) -> 1x setahun (12 bulan),
+        // jatuh tempo dihitung dari mulai service
+        $daily = $others
+            ->filter(fn ($s) => $s->periode === 'harian' && (int) $s->interval_value === 1)
+            ->each(function ($s) use ($today) {
+                $s->periode = 'bulanan';
+                $s->interval_value = 12;
+                $s->service_berikutnya = $this->nextNotLate($s, $s->mulai_service, $today);
+            });
+
         // Schedule lain (tidak ada di Excel) yang terlambat -> maju ke periode berikutnya
-        $rolled = $existing
-            ->reject(fn ($s) => isset($plans[$s->barang_id]))
+        $rolled = $others
+            ->reject(fn ($s) => $daily->has($s->barang_id))
             ->filter(fn ($s) => $s->service_berikutnya && $s->service_berikutnya->lt($today))
             ->each(function ($s) use ($today) {
                 $s->service_berikutnya = $this->nextNotLate($s, $s->service_berikutnya, $today);
-            });
+            })
+            ->merge($daily);
 
         // ── 3. Ringkasan ────────────────────────────────────────────
         $new = collect($plans)->filter(fn ($p) => !$p['schedule']->exists);
@@ -90,7 +103,9 @@ class ImportPreventiveSchedule extends Command
         $this->line('  Dies di Excel                 : ' . count($latest));
         $this->line('  Cocok dengan master dies      : ' . count($plans) . ' (baru ' . $new->count() . ', update ' . (count($plans) - $new->count()) . ')');
         $this->line('  Tidak ada di master (dilewati): ' . count($notFound));
-        $this->line('  Schedule lain yang terlambat  : ' . $rolled->count() . ' (dimajukan ke periode berikutnya)');
+        $this->line('  Schedule lain yang terlambat  : ' . ($rolled->count() - $daily->count()) . ' (dimajukan ke periode berikutnya)');
+        $this->line('  Schedule lain periode 1 hari  : ' . $daily->count() . ' (diubah jadi 12 bulan)'
+            . ($daily->isNotEmpty() ? ': ' . $daily->pluck('kode_barang')->implode(', ') : ''));
 
         $byPeriod = collect($plans)->groupBy(fn ($p) => "QTY {$p['qty']}x -> " . $p['schedule']->periode_display)
             ->map->count()->sortKeys();

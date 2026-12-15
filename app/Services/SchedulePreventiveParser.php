@@ -192,6 +192,6 @@ class SchedulePreventiveParser
         }
 
         // Sisanya: custom, satuan hari
-        return ['custom', $days];
+        return ['harian', $days]; // satuan hari (bukan 'custom': tidak semua server punya pilihan itu)
     }
 }

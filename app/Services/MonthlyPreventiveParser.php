@@ -190,7 +190,7 @@ class MonthlyPreventiveParser
     /**
      * QTY per tahun -> [periode, interval_value].
      * 1x = 12 bulan, 2x = 6 bulan, 3x = 4 bulan, 4x = 3 bulan, 6x = 2 bulan, 12x = 1 bulan;
-     * 13x/26x/52x = 4/2/1 minggu; sisanya dibulatkan ke hari (365 / qty).
+     * 13x/26x/52x = 4/2/1 minggu; sisanya dibulatkan ke hari (365 / qty), disimpan sebagai 'harian' N hari.
      */
     public static function periodFromQty(int $qty): array
     {
@@ -200,6 +200,7 @@ class MonthlyPreventiveParser
         if (52 % $qty === 0) {
             return ['mingguan', intdiv(52, $qty)];
         }
-        return ['custom', max(1, (int) round(365 / $qty))];
+        // 'harian' + jumlah hari (sama dengan custom, tapi ada di semua versi kolom periode & bisa dipilih di form Edit)
+        return ['harian', max(1, (int) round(365 / $qty))];
     }
 }
