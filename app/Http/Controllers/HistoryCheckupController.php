@@ -228,11 +228,20 @@ class HistoryCheckupController extends Controller
 
         $histories = HistoryCheckup::with([
             'details.partReplacements',
+            'details.checkIndicatorStandard:id,poin,standar',
             'partReplacements',
         ])
             ->where('barang_id', $barangId)
             ->orderBy('id')
             ->get();
+
+        // Sertakan teks item pengecekan (standar) per poin, urut per proses lalu nomor poin
+        $histories->each(function ($h) {
+            $h->setRelation('details', $this->sortDetails($h->details)->each(function ($d) {
+                $d->setAttribute('standar', optional($d->checkIndicatorStandard)->standar);
+                $d->unsetRelation('checkIndicatorStandard');
+            }));
+        });
 
         // inhouse_request / outhouse_request di detail itu accessor (dari ng_action_data), bukan relasi,
         // jadi tidak bisa di-eager-load. Ikutkan ke JSON lewat append() untuk dipakai modal detail.
@@ -289,6 +298,82 @@ class HistoryCheckupController extends Controller
             'summary' => $summary,
             'records' => $records->reverse()->values(), // terbaru di atas
         ]);
+    }
+
+    /**
+     * Urutkan detail: per proses (urutan muncul / check_indicator_id), lalu nomor poin.
+     */
+    private function sortDetails($details)
+    {
+        return $details->sortBy([
+            fn ($a, $b) => ($a->check_indicator_id ?? 0) <=> ($b->check_indicator_id ?? 0),
+            fn ($a, $b) => ((int) $a->poin) <=> ((int) $b->poin),
+            fn ($a, $b) => $a->id <=> $b->id,
+        ])->values();
+    }
+
+    /**
+     * Pecah teks standar: baris pertama = nama item, sisanya = sub item (a, b, c ...) yang terisi.
+     */
+    private function splitStandar(?string $standar, $poin): array
+    {
+        $lines = preg_split('/\r\n|\r|\n/', trim((string) $standar));
+        $title = trim(array_shift($lines) ?? '');
+        $subs  = array_values(array_filter(array_map('trim', $lines), function ($l) {
+            // buang sub item kosong seperti "c." / "d."
+            return $l !== '' && !preg_match('/^[a-zA-Z][\.\)]?\s*$/', $l);
+        }));
+
+        return ['title' => $title !== '' ? $title : (is_numeric($poin) ? 'Poin ' . $poin : (string) $poin), 'subs' => $subs];
+    }
+
+    /**
+     * Print form Preventive Maintenance Dies (1 form per proses)
+     */
+    public function print($id)
+    {
+        $history = HistoryCheckup::with([
+            'details.partReplacements',
+            'details.checkIndicatorStandard:id,poin,standar',
+            'partReplacements',
+            'barang:id,kode_barang,nama,cust,model',
+        ])->findOrFail($id);
+
+        $forms = $this->sortDetails($history->details)
+            ->groupBy(fn ($d) => $d->check_indicator_id ?: $d->nama_bagian)
+            ->map(function ($details) {
+                $items = $details->map(function ($d) {
+                    $split = $this->splitStandar(optional($d->checkIndicatorStandard)->standar, $d->poin);
+                    $data  = (array) ($d->ng_action_data ?? []);
+                    return [
+                        'poin'    => $d->poin,
+                        'title'   => $split['title'],
+                        'subs'    => $split['subs'],
+                        'status'  => $d->status,
+                        'catatan' => $d->catatan,
+                        'problem' => $data['problem'] ?? null,
+                        'action'  => match ($d->ng_action_type) {
+                            'part'     => 'Ganti part',
+                            'inhouse'  => 'Inhouse repair',
+                            'outhouse' => 'Outhouse repair' . (!empty($data['supplier']) ? ' (' . $data['supplier'] . ')' : ''),
+                            default    => null,
+                        },
+                    ];
+                });
+
+                return [
+                    'proses' => $details->first()->nama_bagian,
+                    'items'  => $items,
+                    'parts'  => $details->flatMap->partReplacements,
+                    'ok'     => $details->where('status', 'ok')->count(),
+                    'ng'     => $details->where('status', 'ng')->count(),
+                ];
+            })
+            ->values();
+
+        $standaloneParts = $history->partReplacements->whereNull('history_checkup_detail_id')->values();
+
+        return view('history-checkups.print', compact('history', 'forms', 'standaloneParts'));
     }
 
     /**

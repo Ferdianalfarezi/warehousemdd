@@ -257,6 +257,7 @@ Route::middleware('auth')->group(function () {
         Route::get('data',      [HistoryCheckupController::class, 'data'])->name('data');           // ⚠️ sebelum {id}
         Route::get('summary',   [HistoryCheckupController::class, 'summary'])->name('summary');     // ⚠️ sebelum {id}
         Route::get('by-barang', [HistoryCheckupController::class, 'byBarang'])->name('by-barang');  // ⚠️ sebelum {id}
+        Route::get('{id}/print', [HistoryCheckupController::class, 'print'])->name('print');
         // Edit history — khusus superadmin
         Route::middleware('can:superadmin-only')->group(function () {
             Route::get('{id}/edit-data', [HistoryCheckupController::class, 'editData'])->name('edit-data');

@@ -86,6 +86,67 @@
             </div>
         </div>
 
+        <!-- Capaian Preventive Kemarin -->
+        @php
+            $a = $achievement;
+            $pctDone = $a['target'] > 0 ? $a['realized'] / $a['target'] * 100 : 0;
+        @endphp
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div style="display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:14px;">
+                <div>
+                    <p class="text-sm font-semibold text-gray-700">Capaian Preventive Kemarin</p>
+                    <p class="text-xs text-gray-500">{{ $a['date']->locale('id')->translatedFormat('l, d F Y') }} · berdasarkan tanggal terjadwal</p>
+                </div>
+                @if($a['percent'] !== null)
+                    <p style="font-size:28px; font-weight:700; line-height:1; color:#111827;">
+                        {{ $a['percent'] }}%<span style="font-size:13px; font-weight:500; color:#6b7280; margin-left:6px;">tercapai</span>
+                    </p>
+                @endif
+            </div>
+
+            @if($a['target'] === 0)
+                <p class="text-sm text-gray-500">Tidak ada preventive yang dijadwalkan kemarin.</p>
+            @else
+                <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-bottom:14px;">
+                    <div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 14px;">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Harus Preventive</p>
+                        <p style="font-size:22px; font-weight:700; color:#111827;">{{ $a['target'] }}</p>
+                    </div>
+                    <div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 14px;">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider" style="display:flex; align-items:center; gap:6px;">
+                            <span style="width:10px; height:10px; border-radius:3px; background:#16a34a; display:inline-block;"></span>Terealisasi
+                        </p>
+                        <p style="font-size:22px; font-weight:700; color:#111827;">{{ $a['realized'] }}</p>
+                    </div>
+                    <div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 14px;">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider" style="display:flex; align-items:center; gap:6px;">
+                            <span style="width:10px; height:10px; border-radius:3px; background:#dc2626; display:inline-block;"></span>Tidak Terealisasi
+                        </p>
+                        <p style="font-size:22px; font-weight:700; color:#111827;">{{ $a['not_realized'] }}</p>
+                    </div>
+                </div>
+
+                {{-- Bar capaian: hijau = terealisasi, merah = tidak (hover untuk detail) --}}
+                <div role="img" aria-label="Terealisasi {{ $a['realized'] }} dari {{ $a['target'] }}, tidak terealisasi {{ $a['not_realized'] }}"
+                     style="display:flex; gap:2px; height:14px; border-radius:7px; overflow:hidden; background:#f3f4f6;">
+                    @if($a['realized'] > 0)
+                        <div title="Terealisasi: {{ $a['realized'] }} ({{ round($pctDone) }}%)"
+                             style="width:{{ $pctDone }}%; background:#16a34a; border-radius:4px;"></div>
+                    @endif
+                    @if($a['not_realized'] > 0)
+                        <div title="Tidak terealisasi: {{ $a['not_realized'] }} ({{ 100 - round($pctDone) }}%)"
+                             style="flex:1; background:#dc2626; border-radius:4px;"></div>
+                    @endif
+                </div>
+            @endif
+
+            @if($a['catch_up'] > 0)
+                <p class="text-xs text-gray-500" style="margin-top:10px;">
+                    + {{ $a['catch_up'] }} preventive dari jadwal sebelumnya juga diselesaikan kemarin (susulan, tidak dihitung di atas).
+                </p>
+            @endif
+        </div>
+
         <!-- Filters & Search (server-side, GET) -->
         <form id="filterForm" method="GET" action="{{ route('general-checkups.index') }}"
               class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">

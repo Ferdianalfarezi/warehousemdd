@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DiesDetail;
 use App\Models\Schedule;
 use App\Models\Barang;
 use App\Services\SchedulePreventiveParser;
@@ -23,7 +24,11 @@ class ScheduleController extends Controller
     public function index(Request $request)
     {
         // Tabel menampilkan kode/nama/gambar dari master barang (salinan di schedule bisa ketinggalan)
-        $query = Schedule::with('barang:id,kode_barang,nama,gambar');
+        $query = Schedule::with('barang:id,kode_barang,nama,gambar')
+            // Jumlah proses dies dari master Dies (baris tanpa nama/no proses tidak dihitung)
+            ->addSelect(['jumlah_proses' => DiesDetail::selectRaw('COUNT(*)')
+                ->whereColumn('dies_details.barang_id', 'schedules.barang_id')
+                ->where(fn ($q) => $q->where('process_no', '!=', '')->orWhere('process_name', '!=', ''))]);
         $this->applyFilters($query, $request);
 
         $perPageInput = $request->input('per_page', 20);

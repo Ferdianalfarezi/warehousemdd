@@ -231,9 +231,8 @@ function buildPeriodeCard(r, expanded) {
     if (r.details && r.details.length > 0) {
         detailsHtml = '<div class="mt-4 pt-4 border-t border-zinc-100">'
             + '<p class="text-[10px] font-medium text-zinc-400 uppercase tracking-widest mb-2">Detail Poin Checkup</p>'
-            + '<div class="flex flex-col gap-2">'
-            + r.details.map(buildDetailItem).join('')
-            + '</div></div>';
+            + buildDetailGroups(r.details)
+            + '</div>';
     }
 
     // ── Part replacement standalone (tidak terikat ke poin)
@@ -263,6 +262,10 @@ function buildPeriodeCard(r, expanded) {
         +     '</div>'
         +   '</div>'
         +   '<div class="flex items-center gap-2 flex-wrap justify-end">'
+        +     '<a href="/history-checkups/' + r.id + '/print" target="_blank" data-turbo="false" onclick="event.stopPropagation()" title="Print form preventive"'
+        +       ' class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-900 hover:text-white transition">'
+        +       '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4"/></svg>'
+        +       'Print</a>'
         +     jadwalBadge + ngBadge + partBadge
         +     '<svg class="periode-chevron w-4 h-4 text-zinc-400 transition-transform duration-200 ' + (expanded ? 'rotate-180' : '') + '" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>'
         +   '</div>'
@@ -271,6 +274,36 @@ function buildPeriodeCard(r, expanded) {
         +   infoHtml + detailsHtml + standaloneHtml
         + '</div>'
         + '</div>';
+}
+
+// Kelompokkan detail per proses (nama_bagian), tiap proses berisi poin-poin pengecekannya
+function buildDetailGroups(details) {
+    var groups = [], idx = {};
+    details.forEach(function (d) {
+        var key = d.check_indicator_id || d.nama_bagian || '-';
+        if (!(key in idx)) { idx[key] = groups.length; groups.push({ nama: d.nama_bagian || '-', items: [] }); }
+        groups[idx[key]].items.push(d);
+    });
+
+    return groups.map(function (g) {
+        var ng = g.items.filter(function (d) { return d.status !== 'ok'; }).length;
+        return '<div class="mb-3 last:mb-0 border border-zinc-200 rounded-lg overflow-hidden">'
+            + '<div class="flex items-center justify-between px-3 py-2 bg-zinc-100 border-b border-zinc-200">'
+            +   '<p class="text-[12px] font-bold text-zinc-900">Proses ' + escHtml(g.nama) + '</p>'
+            +   '<p class="text-[11px] font-semibold ' + (ng ? 'text-red-600' : 'text-green-700') + '">'
+            +     (g.items.length - ng) + ' OK' + (ng ? ' · ' + ng + ' NG' : '') + '</p>'
+            + '</div>'
+            + '<div class="flex flex-col gap-1.5 p-2">' + g.items.map(buildDetailItem).join('') + '</div>'
+            + '</div>';
+    }).join('');
+}
+
+// Pecah teks standar: baris 1 = nama item, sisanya sub item (a, b, ...) yang terisi
+function splitStandar(standar, poin) {
+    var lines = String(standar || '').split(/\r?\n/).map(function (l) { return l.trim(); });
+    var title = lines.shift() || (/^\d+$/.test(String(poin)) ? 'Poin ' + poin : String(poin || '-'));
+    var subs = lines.filter(function (l) { return l !== '' && !/^[a-zA-Z][.)]?\s*$/.test(l); });
+    return { title: title, subs: subs };
 }
 
 function buildDetailItem(d) {
@@ -328,11 +361,16 @@ function buildDetailItem(d) {
             + '</div>';
     }
 
-    return '<div class="border rounded-lg p-3 ' + (isOk ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200') + '">'
-        + '<div class="flex items-center justify-between gap-2">'
-        +   '<div class="flex items-center gap-2 min-w-0">'
-        +     '<span class="bg-zinc-700 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0">' + escHtml(d.poin) + '</span>'
-        +     '<p class="text-[12.5px] font-semibold text-zinc-900 truncate">' + escHtml(d.nama_bagian) + '</p>'
+    var item = splitStandar(d.standar, d.poin);
+
+    return '<div class="border rounded-lg px-3 py-2 ' + (isOk ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200') + '">'
+        + '<div class="flex items-start justify-between gap-2">'
+        +   '<div class="flex items-start gap-2 min-w-0">'
+        +     '<span class="rounded-full text-[11px] font-bold flex-shrink-0 text-center" style="min-width:26px;padding:2px 6px;background:#3f3f46;color:#fff">' + escHtml(d.poin) + '</span>'
+        +     '<div class="min-w-0">'
+        +       '<p class="text-[12.5px] font-semibold text-zinc-900">' + escHtml(item.title) + '</p>'
+        +       (item.subs.length ? '<div class="mt-0.5">' + item.subs.map(function (s) { return '<p class="text-[11px] text-zinc-500">' + escHtml(s) + '</p>'; }).join('') + '</div>' : '')
+        +     '</div>'
         +   '</div>'
         +   '<div class="flex items-center flex-shrink-0">' + statusBadge + actionBadge + '</div>'
         + '</div>'
