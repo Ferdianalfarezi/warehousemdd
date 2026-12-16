@@ -45,10 +45,12 @@
         .circle { display: inline-block; padding: 0 5px; border: 1.5px solid #000; border-radius: 50%; }
 
         @media print {
-            @page { size: A4 portrait; margin: 0; }
+            @page { size: A4 portrait; margin: 8mm 9mm; }
             body { background: #fff; }
             .no-print { display: none !important; }
-            .sheet { margin: 0; page-break-after: always; }
+            .sheet { width: auto; min-height: 0; margin: 0; padding: 0; page-break-after: always; }
+            table.sec:not(.items), .foot { page-break-inside: avoid; break-inside: avoid; }
+            .items tr td, .items tr th { page-break-inside: avoid; break-inside: avoid; }
             .sheet:last-child { page-break-after: auto; }
             .items tr { page-break-inside: avoid; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -155,7 +157,7 @@
         @php
             $tindakan = $ngItems->map(fn ($n) => 'Poin ' . $n['poin'] . ' — ' . $n['title'] . ($n['action'] ? ' : ' . $n['action'] : '') . ($n['catatan'] ? ' (' . $n['catatan'] . ')' : ''))->values();
             if ($fi === 0 && $history->catatan_umum) { $tindakan->prepend($history->catatan_umum); }
-            $rows = max(4, $tindakan->count(), $parts->count());
+            $rows = max(2, $tindakan->count(), $parts->count());
         @endphp
         @for ($r = 0; $r < $rows; $r++)
             <tr>
