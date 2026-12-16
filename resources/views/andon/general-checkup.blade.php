@@ -82,6 +82,59 @@ tr.row-overdue td {
 }
 </style>
 
+{{-- Capaian preventive H-1 (ikut ter-update otomatis lewat data-live) --}}
+@php
+    $a = $achievement;
+    $pctDone = $a['target'] > 0 ? $a['realized'] / $a['target'] * 100 : 0;
+@endphp
+<div data-live="achievement" style="margin-top:10px; border:1px solid #fff; background:#0a0a0a; padding:10px 16px; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+    <div style="min-width:230px;">
+        <div style="font-size:1.25rem; font-weight:700; letter-spacing:.03em;">CAPAIAN PREVENTIVE H-1</div>
+        <div style="font-size:.95rem; color:#a1a1aa;">{{ $a['date']->locale('id')->translatedFormat('l, d F Y') }}</div>
+    </div>
+
+    @if($a['target'] === 0)
+        <div style="font-size:1.2rem; color:#a1a1aa;">Tidak ada preventive yang dijadwalkan kemarin.</div>
+    @else
+        <div style="display:flex; gap:28px;">
+            <div>
+                <div style="font-size:.85rem; color:#a1a1aa; text-transform:uppercase; font-weight:600;">Harus Preventive</div>
+                <div style="font-size:2rem; font-weight:800; line-height:1.1;">{{ $a['target'] }}</div>
+            </div>
+            <div>
+                <div style="font-size:.85rem; color:#a1a1aa; text-transform:uppercase; font-weight:600; display:flex; align-items:center; gap:6px;">
+                    <span style="width:12px; height:12px; border-radius:3px; background:#22c55e; display:inline-block;"></span>Terealisasi
+                </div>
+                <div style="font-size:2rem; font-weight:800; line-height:1.1;">{{ $a['realized'] }}</div>
+            </div>
+            <div>
+                <div style="font-size:.85rem; color:#a1a1aa; text-transform:uppercase; font-weight:600; display:flex; align-items:center; gap:6px;">
+                    <span style="width:12px; height:12px; border-radius:3px; background:#ef4444; display:inline-block;"></span>Tidak Terealisasi
+                </div>
+                <div style="font-size:2rem; font-weight:800; line-height:1.1;">{{ $a['not_realized'] }}</div>
+            </div>
+        </div>
+
+        <div style="flex:1; min-width:260px;">
+            <div style="display:flex; justify-content:flex-end; align-items:baseline; gap:8px; margin-bottom:6px;">
+                <span style="font-size:2rem; font-weight:800; line-height:1;">{{ $a['percent'] }}%</span>
+                <span style="font-size:1rem; color:#a1a1aa;">tercapai</span>
+            </div>
+            <div style="display:flex; gap:2px; height:16px; border-radius:8px; overflow:hidden; background:#27272a;">
+                @if($a['realized'] > 0)
+                    <div style="width:{{ $pctDone }}%; background:#22c55e; border-radius:4px;"></div>
+                @endif
+                @if($a['not_realized'] > 0)
+                    <div style="flex:1; background:#ef4444; border-radius:4px;"></div>
+                @endif
+            </div>
+            @if($a['catch_up'] > 0)
+                <div style="font-size:.85rem; color:#a1a1aa; margin-top:4px; text-align:right;">+ {{ $a['catch_up'] }} susulan dari jadwal sebelumnya selesai kemarin</div>
+            @endif
+        </div>
+    @endif
+</div>
+
 <div style="overflow-x: auto; margin-top:10px;">
     <table class="table-bordered theme-table table-dark-custom" style="width: 100%">
         <thead>

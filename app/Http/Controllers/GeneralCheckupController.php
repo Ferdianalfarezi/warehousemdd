@@ -106,43 +106,9 @@ class GeneralCheckupController extends Controller
             ->orderBy('nama')
             ->get(['id', 'nama']);
 
-        $achievement = $this->yesterdayAchievement();
+        $achievement = GeneralCheckup::yesterdayAchievement();
 
         return view('general-checkups.index', compact('checkups', 'stats', 'lines', 'customers', 'pics', 'achievement'));
-    }
-
-    /**
-     * Capaian preventive kemarin.
-     *  - target       : preventive yang dijadwalkan kemarin (sudah selesai + yang masih terbuka)
-     *  - terealisasi  : dari target itu, yang selesai paling lambat kemarin
-     *  - tidak        : sisanya (masih pending / on process, atau baru selesai hari ini)
-     *  - susulan      : preventive dari jadwal sebelum kemarin yang selesai kemarin (info tambahan)
-     */
-    private function yesterdayAchievement(): array
-    {
-        $yesterday = today()->subDay();
-        $date = $yesterday->toDateString();
-        $finishedAt = 'DATE(COALESCE(waktu_selesai, tanggal_checkup, created_at))';
-
-        $history = HistoryCheckup::whereDate('tanggal_terjadwal', $date)
-            ->selectRaw("COUNT(*) as total, COALESCE(SUM({$finishedAt} <= ?), 0) as on_time", [$date])
-            ->first();
-
-        $stillOpen = GeneralCheckup::whereDate('tanggal_terjadwal', $date)->count();
-
-        $target   = (int) $history->total + $stillOpen;
-        $realized = (int) $history->on_time;
-
-        return [
-            'date'        => $yesterday,
-            'target'      => $target,
-            'realized'    => $realized,
-            'not_realized'=> $target - $realized,
-            'percent'     => $target > 0 ? (int) round($realized / $target * 100) : null,
-            'catch_up'    => HistoryCheckup::whereDate('tanggal_terjadwal', '<', $date)
-                ->whereRaw("{$finishedAt} = ?", [$date])
-                ->count(),
-        ];
     }
 
     /**

@@ -34,7 +34,10 @@ class AndonGeneralCheckupController extends Controller
             ->limit(10)
             ->get();
 
-        return view('andon.general-checkup', compact('checkups', 'upcomings'));
+        // Capaian preventive H-1 (sama dengan panel di index general checkup)
+        $achievement = GeneralCheckup::yesterdayAchievement();
+
+        return view('andon.general-checkup', compact('checkups', 'upcomings', 'achievement'));
     }
 
     /**

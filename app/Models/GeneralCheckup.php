@@ -241,4 +241,38 @@ class GeneralCheckup extends Model
     {
         return $query->whereDate('tanggal_terjadwal', Carbon::today());
     }
+
+    /**
+     * Capaian preventive kemarin.
+     *  - target       : preventive yang dijadwalkan kemarin (sudah selesai + yang masih terbuka)
+     *  - terealisasi  : dari target itu, yang selesai paling lambat kemarin
+     *  - tidak        : sisanya (masih pending / on process, atau baru selesai hari ini)
+     *  - susulan      : preventive dari jadwal sebelum kemarin yang selesai kemarin (info tambahan)
+     */
+    public static function yesterdayAchievement(): array
+    {
+        $yesterday = today()->subDay();
+        $date = $yesterday->toDateString();
+        $finishedAt = 'DATE(COALESCE(waktu_selesai, tanggal_checkup, created_at))';
+
+        $history = HistoryCheckup::whereDate('tanggal_terjadwal', $date)
+            ->selectRaw("COUNT(*) as total, COALESCE(SUM({$finishedAt} <= ?), 0) as on_time", [$date])
+            ->first();
+
+        $stillOpen = static::whereDate('tanggal_terjadwal', $date)->count();
+
+        $target   = (int) $history->total + $stillOpen;
+        $realized = (int) $history->on_time;
+
+        return [
+            'date'        => $yesterday,
+            'target'      => $target,
+            'realized'    => $realized,
+            'not_realized'=> $target - $realized,
+            'percent'     => $target > 0 ? (int) round($realized / $target * 100) : null,
+            'catch_up'    => HistoryCheckup::whereDate('tanggal_terjadwal', '<', $date)
+                ->whereRaw("{$finishedAt} = ?", [$date])
+                ->count(),
+        ];
+    }
 }
