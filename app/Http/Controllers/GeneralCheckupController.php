@@ -664,6 +664,12 @@ class GeneralCheckupController extends Controller
     {
         Log::info('Moving to history, checkup ID: ' . $checkup->id);
 
+        // Poin yang pernah NG (punya tindakan ganti part / inhouse / outhouse, atau ada part terpasang)
+        // tetap dicatat NG di history walaupun tindakannya sudah close & poinnya di-set OK lagi.
+        $partDetailIds = $checkup->partReplacements->pluck('checkup_detail_id')->filter()->flip();
+        $finalStatus = fn ($d) => ($d->status === 'ng' || $d->ng_action_type || isset($partDetailIds[$d->id])) ? 'ng' : 'ok';
+        $totalNg = $checkup->details->filter(fn ($d) => $finalStatus($d) === 'ng')->count();
+
         $history = HistoryCheckup::create([
             'is_early'          => (bool) $checkup->is_early,
             'schedule_id'       => $checkup->schedule_id,
@@ -679,8 +685,8 @@ class GeneralCheckupController extends Controller
             'durasi_perbaikan'  => $checkup->calculateDuration(),
             'status'            => 'finish',
             'catatan_umum'      => $checkup->catatan_umum,
-            'total_ok'          => $checkup->details->where('status', 'ok')->count(),
-            'total_ng'          => $checkup->details->where('status', 'ng')->count(),
+            'total_ok'          => $checkup->details->count() - $totalNg,
+            'total_ng'          => $totalNg,
             'total_part_used'   => $checkup->partReplacements->sum('quantity_used'),
         ]);
 
@@ -726,7 +732,7 @@ class GeneralCheckupController extends Controller
                 'check_indicator_standard_id' => $detail->check_indicator_standard_id,
                 'nama_bagian'                 => $detail->checkIndicator->nama_bagian ?? '-',
                 'poin'                        => $detail->checkIndicatorStandard->poin ?? '-',
-                'status'                      => $detail->status,
+                'status'                      => $finalStatus($detail),
                 'catatan'                     => $detail->catatan,
                 'ng_action_type'              => $detail->ng_action_type,
                 'ng_action_status'            => $detail->ng_action_status,

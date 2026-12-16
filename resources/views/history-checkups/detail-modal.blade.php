@@ -288,14 +288,26 @@ function buildDetailGroups(details) {
     return groups.map(function (g) {
         var ng = g.items.filter(function (d) { return d.status !== 'ok'; }).length;
         return '<div class="mb-3 last:mb-0 border border-zinc-200 rounded-lg overflow-hidden">'
-            + '<div class="flex items-center justify-between px-3 py-2 bg-zinc-100 border-b border-zinc-200">'
+            + '<div class="flex items-center justify-between px-3 py-2 bg-zinc-100 cursor-pointer hover:bg-zinc-200 transition select-none" onclick="toggleProsesGroup(this)">'
             +   '<p class="text-[12px] font-bold text-zinc-900">Proses ' + escHtml(g.nama) + '</p>'
-            +   '<p class="text-[11px] font-semibold ' + (ng ? 'text-red-600' : 'text-green-700') + '">'
-            +     (g.items.length - ng) + ' OK' + (ng ? ' · ' + ng + ' NG' : '') + '</p>'
+            +   '<div class="flex items-center gap-2">'
+            +     '<p class="text-[11px] font-semibold ' + (ng ? 'text-red-600' : 'text-green-700') + '">'
+            +       (g.items.length - ng) + ' OK' + (ng ? ' · ' + ng + ' NG' : '') + '</p>'
+            +     '<svg class="proses-chevron w-4 h-4 text-zinc-500 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>'
+            +   '</div>'
             + '</div>'
-            + '<div class="flex flex-col gap-1.5 p-2">' + g.items.map(buildDetailItem).join('') + '</div>'
+            + '<div class="flex-col gap-1.5 p-2 border-t border-zinc-200" style="display:none">' + g.items.map(buildDetailItem).join('') + '</div>'
             + '</div>';
     }).join('');
+}
+
+// Buka/tutup daftar poin per proses (default tertutup)
+function toggleProsesGroup(header) {
+    var body = header.nextElementSibling;
+    var open = body.style.display === 'none';
+    body.style.display = open ? 'flex' : 'none';
+    var chev = header.querySelector('.proses-chevron');
+    if (chev) chev.style.transform = open ? 'rotate(180deg)' : '';
 }
 
 // Pecah teks standar: baris 1 = nama item, sisanya sub item (a, b, ...) yang terisi
