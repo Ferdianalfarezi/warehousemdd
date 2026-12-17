@@ -243,17 +243,21 @@ class GeneralCheckup extends Model
     }
 
     /**
-     * Capaian preventive kemarin.
+     * Capaian preventive kemarin (H-1), pakai TANGGAL KERJA (sama dengan Daily Report):
+     * jam 06:00 s/d 05:59 besoknya = 1 hari kerja. Jadi preventive tgl 16 yang selesai
+     * tgl 17 dini hari (sebelum 06:00) tetap dihitung terealisasi untuk tgl 16.
      *  - target       : preventive yang dijadwalkan kemarin (sudah selesai + yang masih terbuka)
-     *  - terealisasi  : dari target itu, yang selesai paling lambat kemarin
-     *  - tidak        : sisanya (masih pending / on process, atau baru selesai hari ini)
-     *  - susulan      : preventive dari jadwal sebelum kemarin yang selesai kemarin (info tambahan)
+     *  - terealisasi  : dari target itu, yang selesai paling lambat di hari kerja kemarin
+     *  - tidak        : sisanya (masih pending / on process, atau baru selesai hari kerja ini)
+     *  - susulan      : preventive dari jadwal sebelum kemarin yang selesai di hari kerja kemarin
      */
     public static function yesterdayAchievement(): array
     {
-        $yesterday = today()->subDay();
-        $date = $yesterday->toDateString();
-        $finishedAt = 'DATE(COALESCE(waktu_selesai, tanggal_checkup, created_at))';
+        $cutoff    = \App\Services\DailyReportSync::CUTOFF_HOUR;
+        $yesterday = \App\Services\DailyReportSync::tanggalKerja(now())->subDay();
+        $date      = $yesterday->toDateString();
+        // Tanggal kerja saat selesai: waktu selesai digeser mundur jam cutoff, lalu ambil tanggalnya
+        $finishedAt = "DATE(COALESCE(DATE_SUB(waktu_selesai, INTERVAL {$cutoff} HOUR), tanggal_checkup, created_at))";
 
         $history = HistoryCheckup::whereDate('tanggal_terjadwal', $date)
             ->selectRaw("COUNT(*) as total, COALESCE(SUM({$finishedAt} <= ?), 0) as on_time", [$date])

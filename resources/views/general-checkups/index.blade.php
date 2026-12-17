@@ -95,7 +95,7 @@
             <div style="display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:14px;">
                 <div>
                     <p class="text-sm font-semibold text-gray-700">Capaian Preventive Kemarin</p>
-                    <p class="text-xs text-gray-500">{{ $a['date']->locale('id')->translatedFormat('l, d F Y') }} · berdasarkan tanggal terjadwal</p>
+                    <p class="text-xs text-gray-500">{{ $a['date']->locale('id')->translatedFormat('l, d F Y') }} · berdasarkan tanggal terjadwal · hari kerja 06:00–05:59</p>
                 </div>
                 @if($a['percent'] !== null)
                     <p style="font-size:28px; font-weight:700; line-height:1; color:#111827;">
